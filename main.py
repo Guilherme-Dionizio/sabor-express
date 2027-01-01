@@ -1,5 +1,5 @@
-from typing import List, Dict, Optional, Union
-from fastapi import FastAPI, Query
+from typing import Any, List, Dict, Optional
+from fastapi import FastAPI, HTTPException, Query
 import requests
 
 app = FastAPI()
@@ -9,31 +9,28 @@ def hello_world() -> Dict[str, str]:
     return {'Hello': 'World'}
 
 @app.get('/api/restaurantes/')
-def get_restaurantes(restaurante: Optional[str] = Query(None)) -> Dict[str, Union[str, List[Dict[str, str]]]]:
+def get_restaurantes(restaurante: Optional[str] = Query(None)):
     url: str = 'https://guilhermeonrails.github.io/api-restaurantes/restaurantes.json'
 
-    response: requests.Response = requests.get(url)
+    try:
+        response: requests.Response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        dados_json: List[Dict[str, Any]] = response.json()
+    except (requests.RequestException, ValueError):
+        raise HTTPException(status_code=502, detail='Falha ao consultar a fonte de dados externa')
 
-    if response.status_code == 200:
-        dados_json: List[Dict[str, str]] = response.json()
+    # Se não filtrar por restaurante, retorna todos
+    if restaurante is None:
+        return {'Dados': dados_json}
 
-        # Se não filtrar por restaurante, retorna todos
-        if restaurante is None:
-            return {'Dados': dados_json}
+    cardapio: List[Dict[str, str]] = [
+        {
+            'item': str(item.get('Item', '')),
+            'price': str(item.get('price', '')),
+            'description': str(item.get('description', ''))
+        }
+        for item in dados_json
+        if item.get('Company', '').lower() == restaurante.lower()
+    ]
 
-        dados_restaurante: List[Dict[str, str]] = []
-
-        for item in dados_json:
-            company: str = item.get('Company', '').lower()
-            if company == restaurante.lower():
-                dados_restaurante.append({
-                    "item": str(item.get('Item', '')),
-                    "price": str(item.get('Price', '')),
-                    "description": str(item.get('Description', ''))
-                })
-
-        return {'Restaurante': restaurante, 'Cardapio': dados_restaurante}
-
-    else:
-        # Retorno de erro precisa ser consistente com Dict[str, str]
-        return {'Erro': f'{response.status_code} - {response.text}'}
+    return {'Restaurante': restaurante, 'Cardapio': cardapio}
