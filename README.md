@@ -50,10 +50,10 @@ Filtra o cardápio do restaurante e retorna:
 
 ## Comportamento em caso de falha na fonte externa
 
-Se a requisição ao JSON externo falhar, retorna um JSON com um campo `Erro`:
+Se a fonte externa estiver fora do ar, demorar mais de 10 segundos ou responder com erro, a API retorna status `502`:
 
 ```json
-{ "Erro": "status - mensagem" }
+{ "detail": "Falha ao consultar a fonte de dados externa" }
 ```
 
 ---
