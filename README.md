@@ -79,3 +79,12 @@ Se a fonte externa estiver fora do ar, demorar mais de 10 segundos ou responder 
 - `main.py` → API FastAPI
 - `app.py` → script que baixa o JSON externo e gera arquivos `.json` por restaurante
 - `requirements.txt` → dependências do projeto
+
+## Testes
+
+Na raiz do projeto:
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
